@@ -16,6 +16,21 @@
 - The Confluence scraper must include `tags:` from Confluence labels.
 - For existing files, write a small script to add frontmatter based on folder or filename patterns.
 
+**Frontmatter schema:**
+```yaml
+---
+tags: [waveform, trigger]
+---
+```
+Files with no frontmatter or an empty `tags:` field are untagged — every tool must skip them gracefully rather than erroring.
+
+**Prompt 0: Create `backfill_tags.py`**
+```
+
+Write a Python script called backfill_tags.py that scans a configurable knowledge base directory (default ./knowledge/) for .md files with no YAML frontmatter or no tags field. For each such file, infer one or more tags from its folder name and filename (e.g. a file under waveform/ or with "waveform" in its name gets the waveform tag). By default, only print a preview as FILE: <path> PROPOSED_TAGS: <tags> without writing anything. Only write frontmatter to files when run with --apply. Never overwrite an existing tags: field.
+
+```
+
 ### Step 2: Create the Shared Tools (Python Scripts)
 
 Create these scripts in a `tools/` folder. Use the prompts below in Cursor's agent mode.
@@ -27,14 +42,14 @@ Create these scripts in a `tools/` folder. Use the prompts below in Cursor's age
 ### Prompt 1: Create `search_by_tag.py`
 ```
 
-Write a Python script called search_by_tag.py that scans a configurable knowledge base directory (default ./knowledge/). It reads YAML frontmatter from each .md file, checks if the tags field (a list) contains the given tag (case‑insensitive). Accept --tag (required) and --query (optional, filters content). Output lines prefixed with FILE: and CONTENT: (first 500 characters). Log token counts using tiktoken (model gpt-4). Accept --maxresults (default 5). Use yaml and tiktoken libraries.
+Write a Python script called search_by_tag.py that scans a configurable knowledge base directory (default ./knowledge/). It reads YAML frontmatter from each .md file, checks if the tags field (a list) contains the given tag (case‑insensitive). Skip files with no frontmatter or no tags field. Accept --tag (required) and --query (optional, filters content). Output lines prefixed with FILE: and CONTENT: (first 500 characters); if no files match, print NO_MATCHES and nothing else. Log token counts to stderr as TOKENS: <n> using tiktoken (model gpt-4), keeping stdout limited to FILE:/CONTENT:/NO_MATCHES lines. Accept --maxresults (default 5). Use yaml and tiktoken libraries.
 
 ```
 
 ### Prompt 2: Create `search_all.py`
 ```
 
-Write a Python script called search_all.py that uses sentence-transformers/all-MiniLM-L6-v2 and Chroma (or FAISS in‑memory) to perform semantic search over all markdown files in a given directory (default ./knowledge/). Accept a --query (required) and an optional --files parameter (comma‑separated list of file paths) to restrict the search. Output lines FILE:, CONTENT: (first 500 chars), SCORE:. Log token counts using tiktoken. Use --chroma flag to specify Chroma persistence directory.
+Write a Python script called search_all.py that uses sentence-transformers/all-MiniLM-L6-v2 and Chroma (or FAISS in‑memory) to perform semantic search over all markdown files in a given directory (default ./knowledge/). Accept a --query (required) and an optional --files parameter (comma‑separated list of file paths) to restrict the search. Output lines FILE:, CONTENT: (first 500 chars), SCORE:; if no results clear a relevance threshold, print NO_MATCHES and nothing else. Log token counts to stderr as TOKENS: <n> using tiktoken, keeping stdout limited to FILE:/CONTENT:/SCORE:/NO_MATCHES lines. Use --chroma flag to specify Chroma persistence directory.
 
 ```
 
@@ -48,7 +63,14 @@ Write a Python script that accepts a filename (relative path) and a --kbdir (def
 ### Prompt 4: Create `validate.py`
 ```
 
-Write a Python script that checks if a given command string (passed as argument) exists in any markdown file in the knowledge base (case‑insensitive exact match). If found, print VALID:
+Write a Python script that checks if a given command string (passed as argument) exists in any markdown file in the knowledge base (default ./knowledge/, override with --kbdir), case‑insensitive exact match after normalizing whitespace. If found, print VALID: <file>:<line>. If not found, print INVALID. Log token counts to stderr as TOKENS: <n> using tiktoken, keeping stdout limited to the VALID:/INVALID line.
+
+```
+
+### Prompt 5: Wrap the existing waveform dump script as a tool
+```
+
+Wrap our existing waveform dump script as waveform_dump.py in tools/, exposing the same arguments it already takes internally, so the orchestrator can call it like the other tools. On success, output lines prefixed CONTENT: with the generated dump command(s). On failure, print ERROR: <reason>. Log token counts to stderr as TOKENS: <n>, keeping stdout limited to CONTENT:/ERROR: lines.
 
 ```
 
@@ -63,18 +85,19 @@ Copy this into your Cursor skill's prompt template:
 
 You are the **Knowledge Orchestrator** – a unified agent that uses a knowledge base of markdown files. You have these tools:
 
-- `search_by_tag.py --tag <label> [--query "optional text"]` – finds files with that tag. Output: FILE:, CONTENT:.
-- `search_all.py --query "natural language" [--files "file1.md,file2.md"]` – vector search over given files (or all if omitted). Output: FILE:, CONTENT:, SCORE:.
-- `get_file_content.py <filename>` – returns full content with CONTENT: prefix.
-- `validate.py <text>` – checks if command exists; outputs VALID: or INVALID.
+- `search_by_tag.py --tag <label> [--query "optional text"]` – finds files with that tag. Output: FILE:, CONTENT:, or NO_MATCHES.
+- `search_all.py --query "natural language" [--files "file1.md,file2.md"]` – vector search over given files (or all if omitted). Output: FILE:, CONTENT:, SCORE:, or NO_MATCHES.
+- `get_file_content.py <filename>` – returns full content with CONTENT: prefix, or ERROR: File not found.
+- `validate.py <text>` – checks if command exists; outputs VALID: <file>:<line> or INVALID.
+- `waveform_dump.py <args>` – generates waveform dump commands; outputs CONTENT: or ERROR:.
 
 **Rules:**
 
-1. Start with `search_by_tag` if the question mentions a label (e.g., waveform, dump, trigger). If no label is clear, ask the user.
-2. After tag search, call `search_all` only on the resulting files. Never search the whole KB unless tag search returned zero.
-3. For waveform‑specific questions, also consider the waveform dump script tool (if you add it as separate tool).
-4. Validate every answer with `validate.py` before responding.
-5. Cite the source: append (Source:
+1. Start with `search_by_tag` if the question mentions a label (e.g., waveform, dump, trigger). If no label is clear, ask the user.
+2. After tag search, call `search_all` only on the resulting files. Never search the whole KB unless tag search returned NO_MATCHES.
+3. For waveform‑specific questions, call `waveform_dump.py` directly instead of (or in addition to) `search_all`.
+4. Validate every answer with `validate.py` before responding.
+5. Cite the source: append `(Source: <filename>)` to every answer.
 6. Separate inferences: if you suggest something beyond the exact found text, put it after --- with: _Based on limited information, the following suggestion is very likely but not guaranteed:_
 7. Keep answers concise – ready for terminal use.
 8. Log all tool calls (built into scripts).
