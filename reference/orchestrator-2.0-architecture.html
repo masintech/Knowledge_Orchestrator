@@ -54,7 +54,7 @@ planning step is what actually earns the strict sense of the word from
 <tr><td>Knowledge sources</td><td>Confluence-synced markdown only</td><td>Jira, Confluence pages, user guides — same tag-first, BM25-second mechanism, just more corpora</td></tr>
 <tr><td>Skills</td><td>2 (Waveform Dump, Confluence Sync)</td><td>9, including recent additions QA-history, Chime (branch-out history), Perforce describe</td></tr>
 <tr><td>What the Orchestrator does</td><td>Shared retrieval-and-validation layer; skills call into it</td><td>That, <em>plus</em> a planning step: given a prompt, it decides which knowledge sources and which action-skills apply, then sequences them</td></tr>
-<tr><td>Output</td><td>An answer, cited and validated</td><td>A proposal doc — sourced findings plus recommended next actions</td></tr>
+<tr><td>Output</td><td>An answer, cited and validated</td><td><code>proposal.md</code> (facts + inference) and <code>plan.md</code> (action items) — a spec and a ticket, and now the orchestrator's <strong>persistent store</strong>, read back on later runs, not thrown away after the session</td></tr>
 <tr><td>Vocabulary fit</td><td>Closer to a <a href="./harness-orchestrator-cheatsheet.html">harness</a> — a tool-call loop</td><td>The planning/delegation step is what starts to earn "orchestrator" in the strict sense</td></tr>
 </tbody>
 </table>
@@ -69,19 +69,32 @@ dumping, SimXL profile analysis, profile dumping.</p>
 <div class="flow">
   <div class="step"><span class="num">1. Prompt</span>User asks about a debugging situation — e.g. a Jira issue.</div>
   <div class="arrow">→</div>
-  <div class="step"><span class="num">2. Plan</span>Orchestrator decides which knowledge sources and action-skills apply.</div>
+  <div class="step"><span class="num">2. Plan</span>Orchestrator decides which knowledge sources and action-skills apply — now also reading back prior <code>proposal.md</code>/<code>plan.md</code> files as context.</div>
   <div class="arrow">→</div>
   <div class="step"><span class="num">3. Knowledge search</span>Sequenced: Jira history → Confluence → user guide.</div>
   <div class="arrow">→</div>
-  <div class="step"><span class="num">4. Recommend actions</span>e.g. dump waveform, run profiler.</div>
+  <div class="step"><span class="num">4. Recommend actions</span>e.g. dump waveform, run profiler — noting which other skills it considered and skipped, and why.</div>
   <div class="arrow">→</div>
-  <div class="step"><span class="num">5. Proposal doc</span>Sourced findings + recommended next steps, written up for the user.</div>
+  <div class="step"><span class="num">5. Write the docs</span><code>proposal.md</code> (findings + inference) and <code>plan.md</code> (action items) — spec and ticket, not one blended doc.</div>
+  <div class="arrow">↻</div>
+  <div class="step"><span class="num">6. Persist</span>Both files are read back on the next run — the orchestrator's memory, not a one-off output.</div>
 </div>
 
 <p>Worked example, as described: user asks about a Jira issue → Orchestrator searches Jira history,
 then Confluence, then the user guide → decides the situation calls for a waveform dump and a profiler
-run → writes a proposal doc recommending both, next steps for the user to take. Lorenzo's own name for
-this so far: <strong>debug knowledge orchestration.</strong></p>
+run, noting which other skills it considered and skipped → writes <code>proposal.md</code> (findings +
+inference) and <code>plan.md</code> (the action items) → both persist as the store the next run reads
+back from. Lorenzo's own name for this so far: <strong>debug knowledge orchestration.</strong></p>
+
+<h2>Confirmed: the docs are the harness's memory, not a one-off artifact</h2>
+<p><span class="status live">settled</span> The two output files aren't written once and discarded —
+the orchestrator reads them back on later runs. Lorenzo's own framing: <strong>proposal.md is the
+spec, plan.md is the ticket.</strong> That changes what "output" means for v2.0 — not an answer that
+disappears after the session, but accumulating state the harness itself consults going forward. Closer
+to a lightweight database than a report.</p>
+<p>This is also where the explainability piece Lorenzo added lives: the write-up doesn't just list
+which skills got recommended, it names which ones the orchestrator considered and skipped, so the
+reasoning is visible in the doc itself — not just the outcome.</p>
 
 <h2>The tradeoff Lorenzo flagged himself</h2>
 <table>
@@ -170,10 +183,12 @@ the number on it; today I'm asking you to look at what it does."</p>
 <h2>Open questions — not yet answered, don't guess past this line</h2>
 <div class="open-q">
 <p class="kicker">Demo readiness</p>
-<p>Which pieces of the flow above actually run today, end to end, versus which are still being built:
-Jira search specifically, the three-source sequencing, action-recommendation logic, and proposal-doc
-generation each need a straight <span class="status live">live</span> / <span class="status progress">in progress</span> call before Lesson 4 gets written — demoing something that isn't real yet
-is the exact risk <a href="./proven-vs-roadmap-cheatsheet.html">Lesson 3</a> exists to prevent.</p>
+<p>Lorenzo's call: v2.0 as built is <span class="status live">enough to demo</span>. Action-recommendation
+logic and the <code>proposal.md</code>/<code>plan.md</code> generation are confirmed working — Lorenzo
+ran it and found v1's retrieval underneath "already pretty good." Not separately re-verified in this
+doc: piece-by-piece live status of the three-source sequencing (Jira → Confluence → user guide) — a
+reasonable assumption it's live too, since <code>proposal.md</code>'s facts have to come from
+somewhere, but worth a final confirming pass before <a href="../lessons/0003-proven-vs-roadmap.html">Lesson 3</a>'s own rule (don't demo what isn't real) gets applied to Lesson 4.</p>
 </div>
 
 <p class="sources">Related: <a href="./harness-orchestrator-cheatsheet.html">Vocabulary cheat sheet</a> ·
