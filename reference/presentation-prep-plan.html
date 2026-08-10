@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prep Plan — Knowledge Orchestrator Pitch</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  body { max-width: 680px; }
+  .checklist { list-style: none; padding: 0; margin: 1rem 0 2rem; }
+  .checklist li { margin-bottom: 0.6rem; padding-left: 1.7rem; position: relative; }
+  .checklist input[type="checkbox"] { position: absolute; left: 0; top: 0.2rem; width: 1.05rem; height: 1.05rem; }
+  .checklist .pending { color: var(--muted); font-size: 0.8rem; font-style: italic; }
+  .track-num { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--paper); font-family: -apple-system, sans-serif; font-weight: 700; font-size: 0.9rem; margin-right: 0.5rem; }
+</style>
+</head>
+<body>
+
+<p class="kicker">Reference · Prep checklist, not a script</p>
+<h1>Presentation Prep Plan</h1>
+<p class="lede">Three tracks running in parallel before the room: what goes on slides, what has to be
+true about v2.0 by then, and demo mechanics that don't depend on live typing.</p>
+
+<h2><span class="track-num">1</span>Slides — anchors, not a script</h2>
+<p>Format is live demo + short talk. Slides should mark the beats, not narrate them — the talking
+does that. Keep the vocabulary (harness/orchestrator) off a dedicated slide entirely; v1.0's
+walkthrough teaches it live, per the two-act structure.</p>
+<ul class="checklist">
+<li><input type="checkbox"> <strong>Pain</strong> — one slide, the Proposal.md line: "every query paid for the size of the entire corpus…"</li>
+<li><input type="checkbox"> <strong>Growth number</strong> — "2 → 9 skills." Number only, no roster — naming all nine reopens the router-framing risk.</li>
+<li><input type="checkbox"> <strong>Trust model</strong> — fact → inference → action, three boxes. This is the one diagram worth a dedicated slide.</li>
+<li><input type="checkbox"> <strong>The transition line</strong> — "So that's harness and orchestrator, as v1.0 draws the line. Now watch what happens when the orchestrator side starts planning, not just retrieving." Consider a single-line slide as a beat marker here, nothing more.</li>
+<li><input type="checkbox"> <strong>The Jira-issue trace</strong> — the 5-step flow (prompt → plan → search → recommend → proposal doc), your one worked example, not a general capability list.</li>
+<li><input type="checkbox"> <strong>The Ask</strong> — two-tier, labeled explicitly: Tier 1 (default status, v1.0, proven) / Tier 2 (backing, v2.0, vision).</li>
+</ul>
+
+<h2><span class="track-num">2</span>v2.0 implementation — what has to be true by demo day</h2>
+<ul class="checklist">
+<li><input type="checkbox"> Resolve, per flow piece, live vs. still-building: Jira search, three-source sequencing, action-recommendation, proposal-doc generation. <span class="pending">Still open in the architecture doc.</span></li>
+<li><input type="checkbox"> Pick <strong>one real Jira issue</strong> as the worked example — not hypothetical. Run it through the system more than once before trusting it in the room.</li>
+<li><input type="checkbox"> Confirm the proposal doc's output <strong>visibly</strong> separates fact (cited) from inference (recommendation) — the trust-model claim needs to be literally true in what the room sees, not just true in how you describe it.</li>
+<li><input type="checkbox"> Decide, per piece that isn't live by demo day: narrated walkthrough, or cut it from the talk entirely. Don't leave that decision for the room.</li>
+</ul>
+
+<h2><span class="track-num">3</span>Demo prep — no live typing</h2>
+<ul class="checklist">
+<li><input type="checkbox"> Pre-write and save the exact v1.0 demo queries — one tag-matched, one no-tag, mirroring the PoC split.</li>
+<li><input type="checkbox"> Pre-write and save the v2.0 Jira-issue prompt, worded exactly as you'll use it.</li>
+<li><input type="checkbox"> Stage every saved prompt somewhere fast to paste — a notes file, shell history, a scratch doc — so nothing gets composed live in front of the room.</li>
+<li><input type="checkbox"> Run every demo query at least once on the actual machine/network you'll present from, as close to demo day as possible.</li>
+<li><input type="checkbox"> Have a rehearsed line ready for "query comes back slow or empty." <span class="pending">Not written yet — this is Lesson 4.</span></li>
+<li><input type="checkbox"> Print or keep open: <a href="./harness-orchestrator-cheatsheet.html">vocabulary cheat sheet</a>, <a href="./pitch-arc-cheatsheet.html">pitch arc cheat sheet</a>, <a href="./proven-vs-roadmap-cheatsheet.html">proven vs. roadmap</a>, <a href="./orchestrator-2.0-architecture.html">v2.0 architecture doc</a>.</li>
+</ul>
+
+<h2>Still open, not blocking prep — just don't forget</h2>
+<ul>
+<li>Whether the Ask is explicitly two-tier, or you want it bundled — your call, still unconfirmed.</li>
+<li>Demo-readiness per v2.0 flow piece feeds both Track 1 (the transition/trace slides) and Track 3 (what you can actually run live) — resolving it once answers both.</li>
+</ul>
+
+<p class="sources">Full narrative context: <a href="../lessons/0002-the-four-beat-arc.html">Lesson 2</a> · <a href="../lessons/0003-proven-vs-roadmap.html">Lesson 3</a></p>
+
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge Orchestrator 2.0 — Architecture</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  body { max-width: 700px; }
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin: 1.5rem 0;
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.85rem;
+  }
+  .flow .step {
+    flex: 1 1 140px;
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.7rem 0.8rem;
+  }
+  .flow .step .num { color: var(--accent); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 0.25rem; }
+  .flow .arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.2rem; flex: 0 0 auto; }
+  .open-q { border: 1px dashed var(--accent); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 0.75rem 0; }
+  .open-q .kicker { margin-bottom: 0.3rem; }
+  .status { font-family: -apple-system, sans-serif; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.15em 0.5em; border-radius: 4px; }
+  .status.live { background: rgba(47,111,78,0.15); color: var(--good); }
+  .status.progress { background: rgba(224,138,79,0.18); color: var(--accent); }
+  .status.excluded { background: rgba(161,58,47,0.12); color: var(--bad); }
+</style>
+</head>
+<body>
+
+<p class="kicker">Reference · Living design doc — update as the system moves, not a snapshot to defend</p>
+<h1>Knowledge Orchestrator 2.0</h1>
+<p class="lede">What the system actually is today, aligned directly from Lorenzo — not re-derived from
+the (now stale) project docs. Anything not confirmed in conversation is marked open, not guessed.</p>
+
+<div class="callout">
+<p><strong>In Lorenzo's own framing:</strong> v1.0 is a simple, flexible orchestrator that can do many
+things related to technical/knowledge context. v2.0 is <em>the literal orchestrator</em> — the
+planning step is what actually earns the strict sense of the word from
+<a href="./harness-orchestrator-cheatsheet.html">Lesson 1</a>, not just the name.</p>
+</div>
+
+<h2>What changed from 1.0</h2>
+<table>
+<thead><tr><th></th><th>1.0 (as documented in the repo)</th><th>2.0 (current, in progress)</th></tr></thead>
+<tbody>
+<tr><td>Knowledge sources</td><td>Confluence-synced markdown only</td><td>Jira, Confluence pages, user guides — same tag-first, BM25-second mechanism, just more corpora</td></tr>
+<tr><td>Skills</td><td>2 (Waveform Dump, Confluence Sync)</td><td>9, including recent additions QA-history, Chime (branch-out history), Perforce describe</td></tr>
+<tr><td>What the Orchestrator does</td><td>Shared retrieval-and-validation layer; skills call into it</td><td>That, <em>plus</em> a planning step: given a prompt, it decides which knowledge sources and which action-skills apply, then sequences them</td></tr>
+<tr><td>Output</td><td>An answer, cited and validated</td><td>A proposal doc — sourced findings plus recommended next actions</td></tr>
+<tr><td>Vocabulary fit</td><td>Closer to a <a href="./harness-orchestrator-cheatsheet.html">harness</a> — a tool-call loop</td><td>The planning/delegation step is what starts to earn "orchestrator" in the strict sense</td></tr>
+</tbody>
+</table>
+
+<h2>The two layers underneath the planning step</h2>
+<p><strong>Knowledge side</strong> — retrieval, not action. Tag-first, BM25-second, unchanged
+mechanism, now pointed at three corpora: Jira, Confluence pages, user guides.</p>
+<p><strong>Action side</strong> — skills that <em>do</em> something rather than retrieve: waveform
+dumping, SimXL profile analysis, profile dumping.</p>
+
+<h2>The new flow (in progress)</h2>
+<div class="flow">
+  <div class="step"><span class="num">1. Prompt</span>User asks about a debugging situation — e.g. a Jira issue.</div>
+  <div class="arrow">→</div>
+  <div class="step"><span class="num">2. Plan</span>Orchestrator decides which knowledge sources and action-skills apply.</div>
+  <div class="arrow">→</div>
+  <div class="step"><span class="num">3. Knowledge search</span>Sequenced: Jira history → Confluence → user guide.</div>
+  <div class="arrow">→</div>
+  <div class="step"><span class="num">4. Recommend actions</span>e.g. dump waveform, run profiler.</div>
+  <div class="arrow">→</div>
+  <div class="step"><span class="num">5. Proposal doc</span>Sourced findings + recommended next steps, written up for the user.</div>
+</div>
+
+<p>Worked example, as described: user asks about a Jira issue → Orchestrator searches Jira history,
+then Confluence, then the user guide → decides the situation calls for a waveform dump and a profiler
+run → writes a proposal doc recommending both, next steps for the user to take. Lorenzo's own name for
+this so far: <strong>debug knowledge orchestration.</strong></p>
+
+<h2>The tradeoff Lorenzo flagged himself</h2>
+<table>
+<thead><tr><th></th><th>v1.0</th><th>v2.0</th></tr></thead>
+<tbody>
+<tr><td>Shape</td><td>Simple, flexible — handles many things related to technical/knowledge context</td><td>The literal orchestrator — plans and delegates</td></tr>
+<tr><td>Retrieval mechanism</td><td>Deterministic: tags, then BM25</td><td>Same, unchanged — <em>plus</em> a planning step</td></tr>
+<tr><td>Is the planning step deterministic?</td><td>N/A</td><td>No — but that's not the guarantee that matters. See the trust model below.</td></tr>
+<tr><td>Token/cost story</td><td><strong>Proven</strong> — ≥90% savings, measured in the PoC</td><td><strong>Unproven, and possibly worse</strong> — an LLM planning call is real token spend the deterministic layer never had</td></tr>
+</tbody>
+</table>
+<div class="callout">
+<p><strong>Why this matters for the pitch, not just the architecture:</strong> the ≥90% token-savings
+number is proof for the <em>deterministic retrieval layer</em>. It says nothing about the planning
+step's cost, because the planning step didn't exist when that number was measured. If the Ask beat
+cites "≥90% cheaper" while also proposing the full v2.0 methodology as the default workflow, a
+technical room will notice the number doesn't obviously cover what's being asked for. This needs a
+decision, not a hope — see the open question below.</p>
+</div>
+
+<h2>Explicitly not part of this</h2>
+<p><span class="status excluded">excluded from the pitch</span> "Grill-with-doc" — the proposal-doc
+idea was <em>inspired</em> by a personal workflow Lorenzo calls grill-with-doc, but the skill itself
+was never built and won't be named or implied in the demo or the talk. The proposal-doc output above
+is real 2.0 behavior; the name it came from is not part of the story.</p>
+
+<h2>Confirmed: the Ask</h2>
+<p><span class="status live">settled</span> Propose this methodology — the full v1.0→v2.0 approach,
+not just the retrieval layer — as the <strong>default workflow</strong>. Jira-triage pain is
+explicitly named as part of what this already addresses. Still open beneath that headline: whether
+"default workflow" means for Lorenzo's own team only, or is being pitched as a template other teams
+with the same pain should adopt — worth pinning down before the Ask beat gets its final wording, since
+it changes what a "yes" in the room actually commits anyone to.</p>
+
+<h2>Confirmed: the trust model — fact, inference, action</h2>
+<p><span class="status live">settled</span> "Determinism" was never a claim about control flow — it's
+a claim about <strong>zero hallucination</strong>: nothing gets stated as fact unless it's literally
+in a retrieved, cited source; anything beyond that is visibly pushed into a separate inference bucket,
+never blended in. That's rule 6 in the Implementation Plan — "keep inference visibly separate from
+sourced fact" — and it doesn't care whether the inference comes from a lookup or a planning step. v2.0
+doesn't weaken that rule. It gives the inference bucket more to do.</p>
+
+<div class="flow">
+  <div class="step"><span class="num">1. Fact</span>Retrieved, cited, validated. Zero hallucination. Unchanged from v1.0.</div>
+  <div class="arrow">→</div>
+  <div class="step"><span class="num">2. Inference</span>The plan/recommendation. Honestly separated from fact, never claimed as certain. This is what v2.0 expands.</div>
+  <div class="arrow">→</div>
+  <div class="step"><span class="num">3. Action</span>Waveform dump, profiler run. Always a human decision — the system proposes, never executes.</div>
+</div>
+
+<p>This resolves the "how do you audit a plan" objection by dissolving it rather than answering it
+head-on: a recommendation was never claiming to be a fact, so it doesn't need fact-level audit. What
+it leaves standing is a genuinely different question — <em>is the inference any good</em>, separate
+from <em>is it honestly labeled</em> — and that one doesn't need "zero hallucination"-level proof. The
+bar is "better starting point than a typical engineer's manual search," not "always correct," and
+Layer 3 (proposal, not autonomous action) is what makes an imperfect-but-honest recommendation
+acceptable rather than risky.</p>
+
+<div class="callout">
+<p class="script">"Nothing this system tells you as fact isn't backed by a real, cited source — that
+hasn't changed. What's new is the middle layer: it now proposes a plan, clearly held apart from fact,
+the same way it's always held inference apart from fact. And it only ever proposes — dumping a
+waveform or running a profiler still takes a person deciding to do it."</p>
+</div>
+
+<h2>Confirmed: v2.0's economics claim</h2>
+<p><span class="status live">settled</span> No token measurement exists for the planning step, and
+Lorenzo's judgment is that's the wrong number to chase anyway — the audience cares what it helps with,
+not the tool's internal cost. The comparison that matters isn't v1.0-tokens vs. v2.0-tokens, it's
+<strong>v2.0 vs. how a typical engineer debugs without it</strong>: most debugging already requires a
+search phase and a plan phase, done manually; the engineers who skip straight to a fix are the ones
+with enough hard-won intuition not to need it, and they're the exception, not most of the team. v2.0
+automates the search→plan phase for everyone else.</p>
+<div class="callout">
+<p><strong>Say this as a claim, not a number.</strong> It's a reasoned, intuitively-verifiable thesis
+— every engineer in the room already knows the "search then plan vs. jump straight to the fix"
+distinction from their own experience, so it doesn't need a metric to land. What it must not do is
+get conflated with the proven ≥90% figure. Two separate claims, two separate confidence levels:</p>
+<p class="script">"The retrieval layer's numbers are measured — at least 90% fewer tokens, 44% faster.
+The planning layer is new enough that we don't have that kind of number for it yet. What we do know:
+most debugging already means searching, then deciding what to do — the engineers who skip that are
+the ones with enough experience not to need it. This automates that step for everyone else. We'll get
+the number on it; today I'm asking you to look at what it does."</p>
+</div>
+
+<h2>Open questions — not yet answered, don't guess past this line</h2>
+<div class="open-q">
+<p class="kicker">Demo readiness</p>
+<p>Which pieces of the flow above actually run today, end to end, versus which are still being built:
+Jira search specifically, the three-source sequencing, action-recommendation logic, and proposal-doc
+generation each need a straight <span class="status live">live</span> / <span class="status progress">in progress</span> call before Lesson 4 gets written — demoing something that isn't real yet
+is the exact risk <a href="./proven-vs-roadmap-cheatsheet.html">Lesson 3</a> exists to prevent.</p>
+</div>
+
+<p class="sources">Related: <a href="./harness-orchestrator-cheatsheet.html">Vocabulary cheat sheet</a> ·
+<a href="./pitch-arc-cheatsheet.html">Pitch arc cheat sheet</a> · <a href="./proven-vs-roadmap-cheatsheet.html">Proven vs. roadmap</a></p>
+
+</body>
+</html>
